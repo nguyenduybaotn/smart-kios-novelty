@@ -37,7 +37,7 @@ async function getErpPool(){
 export async function getSapoOrderIdsByDate(syncDate){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(syncDate || '')) throw new Error('Ngày đồng bộ phải có định dạng YYYY-MM-DD');
   const procedure=safeSqlName(process.env.ERP_SAPO_SYNC_PROCEDURE || 'SAPO_GetDanhSachDonHang_TheoNgay','Tên procedure');
-  const parameter=safeSqlName(process.env.ERP_SAPO_SYNC_DATE_PARAM || 'Ngay','Tên tham số ngày');
+  const parameter=safeSqlName(process.env.ERP_SAPO_SYNC_DATE_PARAM || 'Date','Tên tham số ngày');
   const pool=await getErpPool();
   // Stored procedure SAPO_GetDanhSachDonHang_TheoNgay declares @Date as datetime,
   // but it returns the expected business date only when the value is passed as
