@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import orders from './routes/orders.js';
@@ -32,7 +33,12 @@ function safeWindowsDownloadBase(value){
   return name.slice(0, 180) || 'video';
 }
 
-app.use(helmet({ crossOriginResourcePolicy: false }));
+app.use(helmet({
+  crossOriginResourcePolicy: false,
+  contentSecurityPolicy: false,
+  crossOriginOpenerPolicy: false,
+  originAgentCluster: false
+}));
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || '*', credentials: true }));
 app.use(express.json({ limit: '20mb' }));
 app.use(morgan('dev'));
@@ -118,4 +124,14 @@ if (clientDist) {
 }
 
 app.use((err,req,res,next)=>{ console.error(err); res.status(500).json({ message: err.message || 'Server error' }); });
-app.listen(port, ()=>console.log(`Vision AI Kiosk server: http://localhost:${port}`));
+app.listen(port, '0.0.0.0', () => {
+  console.log(`Vision AI Kiosk server: http://localhost:${port}`);
+  const nets = os.networkInterfaces();
+  for (const name of Object.keys(nets)) {
+    for (const net of nets[name] || []) {
+      if (net.family === 'IPv4' && !net.internal) {
+        console.log(`Truy cap qua mang LAN: http://${net.address}:${port}`);
+      }
+    }
+  }
+});
