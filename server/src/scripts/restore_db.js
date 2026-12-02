@@ -20,7 +20,7 @@ const pgConfig = {
   host: process.env.PG_HOST || 'localhost',
   port: Number(process.env.PG_PORT || 5432),
   user: process.env.PG_USER || 'postgres',
-  password: process.env.PG_PASSWORD || 'postgres'
+  password: process.env.PG_PASSWORD || 'leanerp123456'
 };
 
 const targetDb = process.env.PG_DATABASE || 'VisionAIKiosk';

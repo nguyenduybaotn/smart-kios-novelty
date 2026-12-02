@@ -10,7 +10,7 @@ const pgConfig = {
   port: Number(process.env.PG_PORT || 5432),
   database: process.env.PG_DATABASE || 'VisionAIKiosk',
   user: process.env.PG_USER || 'postgres',
-  password: process.env.PG_PASSWORD || 'postgres',
+  password: process.env.PG_PASSWORD || 'leanerp123456',
   max: 20,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000

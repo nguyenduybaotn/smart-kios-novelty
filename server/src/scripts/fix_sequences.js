@@ -5,7 +5,7 @@ const pool = new pg.Pool({
   port: Number(process.env.PG_PORT || 5432),
   database: process.env.PG_DATABASE || 'VisionAIKiosk',
   user: process.env.PG_USER || 'postgres',
-  password: process.env.PG_PASSWORD || 'postgres'
+  password: process.env.PG_PASSWORD || 'leanerp123456'
 });
 
 async function main() {
