@@ -3,18 +3,25 @@ import { getPool, sql } from '../db/pool.js';
 export async function getOrderByCode(code){
   const pool = await getPool();
   const trimmed = String(code || '').trim();
+  if(!trimmed) return null;
   const orderRs = await pool.request().input('code', sql.NVarChar, trimmed).query(`
     SELECT * FROM Orders
-    WHERE OrderCode=@code 
-       OR ReturnTrackingNumber=@code
+    WHERE LOWER(OrderCode)=LOWER(@code)
+       OR LOWER(ReturnTrackingNumber)=LOWER(@code)
        OR CAST(Id_Sapo AS VARCHAR)=@code
        OR EXISTS(
-         SELECT 1 FROM unnest(string_to_array(COALESCE(TrackingNumbers,''), ',')) s(val) WHERE TRIM(val)=@code
+         SELECT 1 FROM unnest(string_to_array(COALESCE(TrackingNumbers,''), ',')) s(val) WHERE LOWER(TRIM(val))=LOWER(@code)
        )
        OR EXISTS(
-         SELECT 1 FROM unnest(string_to_array(COALESCE(ReturnTrackingNumber,''), ',')) s(val) WHERE TRIM(val)=@code
+         SELECT 1 FROM unnest(string_to_array(COALESCE(ReturnTrackingNumber,''), ',')) s(val) WHERE LOWER(TRIM(val))=LOWER(@code)
        )
-    ORDER BY CASE WHEN OrderCode=@code THEN 0 WHEN ReturnTrackingNumber=@code THEN 1 ELSE 2 END
+    ORDER BY CASE
+      WHEN OrderCode=@code THEN 0
+      WHEN LOWER(OrderCode)=LOWER(@code) THEN 1
+      WHEN ReturnTrackingNumber=@code THEN 2
+      WHEN LOWER(ReturnTrackingNumber)=LOWER(@code) THEN 3
+      ELSE 4
+    END
     LIMIT 1`);
   const order = orderRs.recordset[0];
   if(!order) return null;
@@ -71,7 +78,7 @@ export async function mapReturnTracking(orderCode, returnTrackingNumber, returnR
       SET ReturnTrackingNumber = @ReturnTrackingNumber,
           Status = CASE WHEN Status IN ('NEW','PACKING','PACKED','CHECKED_PASS') THEN 'RETURN_WAITING' ELSE Status END,
           UpdatedAt = CURRENT_TIMESTAMP
-      WHERE OrderCode = @OrderCode OR CAST(OrderId AS VARCHAR) = @OrderCode
+      WHERE LOWER(OrderCode) = LOWER(@OrderCode) OR CAST(OrderId AS VARCHAR) = @OrderCode
     `);
   return await getOrderByCode(code);
 }
