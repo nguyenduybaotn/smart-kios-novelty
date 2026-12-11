@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
   Button,
   Card,
   Checkbox,
@@ -16,6 +17,7 @@ import {
   Space,
   Statistic,
   Table,
+  Tabs,
   Tag,
   Tooltip,
   message
@@ -27,6 +29,8 @@ import {
   DownloadOutlined,
   ExclamationCircleOutlined,
   EyeOutlined,
+  FileExcelOutlined,
+  FolderOpenOutlined,
   PictureOutlined,
   PlayCircleOutlined,
   QrcodeOutlined,
@@ -38,7 +42,17 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import isBetween from 'dayjs/plugin/isBetween';
-import { API_BASE, cleanupOldVideos, deleteSessions, getSessions, getSnapshots } from '../services/api';
+import {
+  API_BASE,
+  cleanupOldVideos,
+  closeDailyData,
+  deleteSessions,
+  downloadDailyClosingFile,
+  getDailyClosingHistory,
+  getDailyClosingPreview,
+  getSessions,
+  getSnapshots
+} from '../services/api';
 
 dayjs.extend(isBetween);
 
@@ -78,6 +92,18 @@ export default function SessionsPage() {
   const [snapRows, setSnapRows] = useState([]);
   const [snapTitle, setSnapTitle] = useState('');
   const [snapLoading, setSnapLoading] = useState(false);
+
+  // Chốt dữ liệu ngày modal
+  const [closingOpen, setClosingOpen] = useState(false);
+  const [closingDate, setClosingDate] = useState(() => dayjs());
+  const [closingPreview, setClosingPreview] = useState(null);
+  const [closingHistory, setClosingHistory] = useState([]);
+  const [closingReportDir, setClosingReportDir] = useState('');
+  const [closingLoading, setClosingLoading] = useState(false);
+  const [closingSubmitting, setClosingSubmitting] = useState(false);
+  const [closingTab, setClosingTab] = useState('preview');
+  const [closingTypeFilter, setClosingTypeFilter] = useState('ALL');
+  const [lastSavedFile, setLastSavedFile] = useState(null);
 
   // Video modal
   const [videoModal, setVideoModal] = useState({
@@ -204,6 +230,65 @@ export default function SessionsPage() {
     return { total, packingCount, returnCount, totalMB };
   }, [rows]);
 
+  async function loadClosingData(targetDate = closingDate) {
+    const dateStr = (targetDate || dayjs()).format('YYYY-MM-DD');
+    setClosingLoading(true);
+    try {
+      const [previewRes, historyRes] = await Promise.all([
+        getDailyClosingPreview(dateStr),
+        getDailyClosingHistory()
+      ]);
+      setClosingPreview(previewRes);
+      setClosingHistory(historyRes?.rows || []);
+      setClosingReportDir(previewRes?.reportDir || historyRes?.reportDir || '');
+    } catch (err) {
+      message.error(err.response?.data?.message || 'Không thể tải dữ liệu chốt ngày');
+    } finally {
+      setClosingLoading(false);
+    }
+  }
+
+  function openClosingModal() {
+    const today = dayjs();
+    setClosingDate(today);
+    setClosingTab('preview');
+    setClosingTypeFilter('ALL');
+    setLastSavedFile(null);
+    setClosingOpen(true);
+    loadClosingData(today);
+  }
+
+  async function handleCloseDailyData() {
+    const dateStr = (closingDate || dayjs()).format('YYYY-MM-DD');
+    setClosingSubmitting(true);
+    try {
+      const res = await closeDailyData(dateStr);
+      setLastSavedFile({ fileName: res.fileName, filePath: res.filePath });
+      message.success(`Đã chốt dữ liệu ngày ${res.date} và lưu Excel local!`);
+      const historyRes = await getDailyClosingHistory();
+      setClosingHistory(historyRes?.rows || []);
+      setClosingReportDir(res.reportDir || historyRes?.reportDir || '');
+      try {
+        await downloadDailyClosingFile(res.fileName);
+      } catch (_) {}
+    } catch (err) {
+      message.error(err.response?.data?.message || 'Không thể chốt dữ liệu ngày');
+    } finally {
+      setClosingSubmitting(false);
+    }
+  }
+
+  const closingFilteredRows = useMemo(() => {
+    const list = closingPreview?.rows || [];
+    if (closingTypeFilter === 'PACKING') {
+      return list.filter(r => String(r.SessionType || 'PACKING').toUpperCase() !== 'RETURN');
+    }
+    if (closingTypeFilter === 'RETURN') {
+      return list.filter(r => String(r.SessionType || 'PACKING').toUpperCase() === 'RETURN');
+    }
+    return list;
+  }, [closingPreview, closingTypeFilter]);
+
   async function showSnapshots(row) {
     setSnapTitle(`Hình ảnh bằng chứng - Đơn ${row.OrderCode}`);
     setSnapLoading(true);
@@ -313,6 +398,14 @@ export default function SessionsPage() {
                 </Button>
               </Popconfirm>
             )}
+            <Button
+              type="primary"
+              icon={<FileExcelOutlined />}
+              onClick={openClosingModal}
+              style={{ borderRadius: 6, background: '#13a65f', borderColor: '#13a65f' }}
+            >
+              Chốt dữ liệu ngày
+            </Button>
             <Button
               danger
               icon={<DeleteOutlined />}
@@ -876,6 +969,222 @@ export default function SessionsPage() {
               </Button>
             </Popconfirm>
           </div>
+        </div>
+      </Modal>
+
+      {/* Modal Chốt dữ liệu ngày */}
+      <Modal
+        open={closingOpen}
+        onCancel={() => !closingSubmitting && setClosingOpen(false)}
+        footer={null}
+        width={1060}
+        className="deleteSessionsModal"
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <FileExcelOutlined style={{ color: '#52c41a', fontSize: 20 }} />
+            <span style={{ fontSize: 18, fontWeight: 600, color: '#ffffff' }}>
+              Chốt dữ liệu ngày & Xuất Excel lưu Local
+            </span>
+          </div>
+        }
+      >
+        <div style={{ paddingTop: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <Space wrap>
+              <span style={{ color: '#c4e0f9', fontWeight: 500 }}>Chọn ngày chốt:</span>
+              <DatePicker
+                value={closingDate}
+                allowClear={false}
+                format="DD/MM/YYYY"
+                onChange={val => {
+                  const next = val || dayjs();
+                  setClosingDate(next);
+                  setLastSavedFile(null);
+                  loadClosingData(next);
+                }}
+              />
+              <Button icon={<ReloadOutlined />} onClick={() => loadClosingData(closingDate)} loading={closingLoading}>
+                Tải lại
+              </Button>
+            </Space>
+            <Button
+              type="primary"
+              icon={<FileExcelOutlined />}
+              loading={closingSubmitting}
+              onClick={handleCloseDailyData}
+              style={{ background: '#13a65f', borderColor: '#13a65f', fontWeight: 600, height: 38 }}
+            >
+              Chốt dữ liệu & Xuất Excel
+            </Button>
+          </div>
+
+          {closingReportDir && (
+            <Alert
+              type="info"
+              showIcon
+              icon={<FolderOpenOutlined />}
+              style={{ marginBottom: 14 }}
+              message={
+                <span>
+                  Thư mục lưu trữ Excel local trên máy chủ: <b className="mono">{closingReportDir}</b> (Hệ thống cũng tự động chốt cuối ngày lúc 23:55)
+                </span>
+              }
+            />
+          )}
+
+          {lastSavedFile && (
+            <Alert
+              type="success"
+              showIcon
+              style={{ marginBottom: 14 }}
+              message={
+                <Space wrap>
+                  <span>Đã lưu file local: <b className="mono">{lastSavedFile.filePath}</b></span>
+                  <Button size="small" type="primary" icon={<DownloadOutlined />} onClick={() => downloadDailyClosingFile(lastSavedFile.fileName)}>
+                    Tải lại file
+                  </Button>
+                </Space>
+              }
+            />
+          )}
+
+          <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
+            <Col xs={12} sm={6}>
+              <Card size="small" className="glass">
+                <Statistic title="Tổng đơn đã quay" value={closingPreview?.summary?.totalOrders ?? 0} suffix="đơn" />
+              </Card>
+            </Col>
+            <Col xs={12} sm={6}>
+              <Card size="small" className="glass">
+                <Statistic
+                  title="Đơn hàng thường"
+                  value={closingPreview?.summary?.packingOrders ?? 0}
+                  suffix={`đơn (${closingPreview?.summary?.packingSessions ?? 0} clip)`}
+                  styles={{ content: { color: '#74f7ff', fontSize: 18 } }}
+                />
+              </Card>
+            </Col>
+            <Col xs={12} sm={6}>
+              <Card size="small" className="glass">
+                <Statistic
+                  title="Đơn hàng hoàn"
+                  value={closingPreview?.summary?.returnOrders ?? 0}
+                  suffix={`đơn (${closingPreview?.summary?.returnSessions ?? 0} clip)`}
+                  styles={{ content: { color: '#ff9c6e', fontSize: 18 } }}
+                />
+              </Card>
+            </Col>
+            <Col xs={12} sm={6}>
+              <Card size="small" className="glass">
+                <Statistic
+                  title="Tổng dung lượng"
+                  value={closingPreview?.summary?.totalVideoSizeMB ?? 0}
+                  suffix="MB"
+                  styles={{ content: { fontSize: 18 } }}
+                />
+              </Card>
+            </Col>
+          </Row>
+
+          <Tabs
+            activeKey={closingTab}
+            onChange={setClosingTab}
+            items={[
+              {
+                key: 'preview',
+                label: `Chi tiết đơn trong ngày (${closingPreview?.rows?.length || 0})`,
+                children: (
+                  <div>
+                    <div style={{ marginBottom: 10 }}>
+                      <Segmented
+                        value={closingTypeFilter}
+                        onChange={setClosingTypeFilter}
+                        options={[
+                          { label: `Tất cả (${closingPreview?.rows?.length || 0})`, value: 'ALL' },
+                          { label: `Hàng thường (${closingPreview?.summary?.packingSessions || 0})`, value: 'PACKING' },
+                          { label: `Hàng hoàn (${closingPreview?.summary?.returnSessions || 0})`, value: 'RETURN' }
+                        ]}
+                      />
+                    </div>
+                    <Table
+                      size="small"
+                      rowKey="SessionId"
+                      loading={closingLoading}
+                      dataSource={closingFilteredRows}
+                      scroll={{ x: 960, y: 340 }}
+                      pagination={{ pageSize: 15, showSizeChanger: false }}
+                      locale={{ emptyText: <Empty description="Không có đơn hàng nào hoàn tất quay video trong ngày này" /> }}
+                      columns={[
+                        {
+                          title: 'Loại',
+                          dataIndex: 'SessionType',
+                          width: 110,
+                          render: v => String(v || 'PACKING').toUpperCase() === 'RETURN'
+                            ? <Tag color="orange">Hàng hoàn</Tag>
+                            : <Tag color="green">Hàng thường</Tag>
+                        },
+                        { title: 'Mã đơn', dataIndex: 'OrderCode', width: 150, render: v => <b className="mono">{v}</b> },
+                        {
+                          title: 'Mã vận đơn',
+                          width: 180,
+                          render: (_, r) => <span className="mono">{r.ReturnTrackingNumber || r.OrderReturnTrackingNumber || r.TrackingNumbers || '-'}</span>
+                        },
+                        { title: 'Khách hàng', dataIndex: 'CustomerName', width: 150, render: v => v || '-' },
+                        { title: 'Nhân viên', width: 140, render: (_, r) => r.OperatorName || r.OperatorUsername || '-' },
+                        { title: 'Hoàn tất lúc', dataIndex: 'CompletedAt', width: 150, render: v => formatDateTime(v) },
+                        { title: 'Thời lượng', dataIndex: 'DurationSeconds', width: 90, align: 'center', render: v => `${Number(v || 0)}s` }
+                      ]}
+                    />
+                  </div>
+                )
+              },
+              {
+                key: 'history',
+                label: `Lịch sử file Excel đã lưu (${closingHistory.length})`,
+                children: (
+                  <Table
+                    size="small"
+                    rowKey="ReportId"
+                    loading={closingLoading}
+                    dataSource={closingHistory}
+                    scroll={{ x: 900, y: 360 }}
+                    pagination={{ pageSize: 10, showSizeChanger: false }}
+                    locale={{ emptyText: <Empty description="Chưa có file chốt dữ liệu ngày nào" /> }}
+                    columns={[
+                      { title: 'Ngày dữ liệu', dataIndex: 'ReportDate', width: 120, render: v => formatDateOnly(v) },
+                      { title: 'Tổng đơn', dataIndex: 'TotalOrders', width: 90, align: 'center' },
+                      { title: 'Hàng thường', dataIndex: 'PackingOrders', width: 105, align: 'center' },
+                      { title: 'Hàng hoàn', dataIndex: 'ReturnOrders', width: 100, align: 'center' },
+                      {
+                        title: 'Hình thức',
+                        dataIndex: 'IsAuto',
+                        width: 110,
+                        render: v => v ? <Tag color="purple">Tự động</Tag> : <Tag color="cyan">Thủ công</Tag>
+                      },
+                      { title: 'Người chốt', dataIndex: 'ClosedByName', width: 140 },
+                      { title: 'Thời điểm xuất', dataIndex: 'CreatedAt', width: 150, render: v => formatDateTime(v) },
+                      {
+                        title: 'File Excel local',
+                        dataIndex: 'FileName',
+                        render: (v, r) => (
+                          <Space>
+                            <span className="mono">{v}</span>
+                            {r.fileExists ? (
+                              <Button size="small" type="link" icon={<DownloadOutlined />} onClick={() => downloadDailyClosingFile(v)}>
+                                Tải về
+                              </Button>
+                            ) : (
+                              <Tag color="red">Không còn trên đĩa</Tag>
+                            )}
+                          </Space>
+                        )
+                      }
+                    ]}
+                  />
+                )
+              }
+            ]}
+          />
         </div>
       </Modal>
     </div>

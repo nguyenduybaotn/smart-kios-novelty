@@ -12,6 +12,7 @@ import cameras from './routes/cameras.js';
 import packing from './routes/packing.js';
 import auth from './routes/auth.js';
 import { requireAuth } from './middleware.auth.js';
+import { startDailyClosingScheduler } from './services/daily-closing.service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -126,6 +127,7 @@ if (clientDist) {
 app.use((err,req,res,next)=>{ console.error(err); res.status(500).json({ message: err.message || 'Server error' }); });
 app.listen(port, '0.0.0.0', () => {
   console.log(`Vision AI Kiosk server: http://localhost:${port}`);
+  startDailyClosingScheduler();
   const nets = os.networkInterfaces();
   for (const name of Object.keys(nets)) {
     for (const net of nets[name] || []) {

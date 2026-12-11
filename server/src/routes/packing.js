@@ -8,6 +8,7 @@ import { getPool, sql } from '../db/pool.js';
 import { getOrderByCode } from '../services/order.service.js';
 import { startRecording, startCompositeRecording, stopRecording, listActiveRecordings, getVideoDir, buildVideoName, getVideoDurationInSeconds } from '../services/video.service.js';
 import { startHlsPreview, stopHlsPreview, listActiveLive } from '../services/live.service.js';
+import { closeDailyData, getDailyClosingPreview, getDailyReportDir, listDailyClosingReports, resolveDailyReportFile } from '../services/daily-closing.service.js';
 const router = express.Router();
 const imageUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
 const storageDir = process.env.STORAGE_DIR || './storage';
@@ -635,6 +636,54 @@ router.post('/delete-sessions', async (req, res, next) => {
       freedBytes,
       freedMB
     });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Chốt dữ liệu ngày: xem trước thống kê các đơn đã quay video trong ngày
+router.get('/daily-closing/preview', async (req, res, next) => {
+  try {
+    const data = await getDailyClosingPreview(req.query.date);
+    res.json({ ...data, reportDir: getDailyReportDir() });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Chốt dữ liệu ngày: thống kê, xuất Excel và lưu local
+router.post('/daily-closing', async (req, res, next) => {
+  try {
+    const { date } = req.body || {};
+    const result = await closeDailyData({ dateStr: date, user: req.user || null, isAuto: false });
+    res.json({
+      ok: true,
+      message: `Đã chốt dữ liệu ngày ${result.date} (${result.summary.totalOrders} đơn / ${result.summary.totalSessions} clip) và lưu Excel tại ${result.filePath}`,
+      ...result,
+      reportDir: getDailyReportDir()
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Danh sách các lần chốt dữ liệu ngày đã lưu
+router.get('/daily-closing/history', async (_req, res, next) => {
+  try {
+    const rows = await listDailyClosingReports(60);
+    res.json({ reportDir: getDailyReportDir(), rows });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Tải file Excel chốt dữ liệu ngày đã lưu local
+router.get('/daily-closing/download/:fileName', async (req, res, next) => {
+  try {
+    const filePath = resolveDailyReportFile(req.params.fileName);
+    if (!filePath) return res.status(404).json({ message: 'Không tìm thấy file báo cáo trên máy chủ' });
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.download(filePath, path.basename(filePath));
   } catch (e) {
     next(e);
   }

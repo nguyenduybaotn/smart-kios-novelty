@@ -50,3 +50,17 @@ export async function uploadSnapshot(sessionId, blob){ const fd=new FormData(); 
 export async function captureRtspSnapshot(sessionId){ return (await api.post(`/packing/snapshot/${sessionId}`)).data; }
 export async function getSnapshots(sessionId){ return (await api.get(`/packing/snapshots/${sessionId}`)).data; }
 export async function processReturnERP(orderCode, data = {}){ return (await api.post(`/orders/${encodeURIComponent(orderCode)}/erp-process-return`, data)).data; }
+export async function getDailyClosingPreview(date){ return (await api.get('/packing/daily-closing/preview', { params: { date } })).data; }
+export async function closeDailyData(date){ return (await api.post('/packing/daily-closing', { date })).data; }
+export async function getDailyClosingHistory(){ return (await api.get('/packing/daily-closing/history')).data; }
+export async function downloadDailyClosingFile(fileName){
+  const res = await api.get(`/packing/daily-closing/download/${encodeURIComponent(fileName)}`, { responseType: 'blob' });
+  const url = window.URL.createObjectURL(new Blob([res.data]));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}
