@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Button,
   Card,
   Checkbox,
@@ -977,22 +976,36 @@ export default function SessionsPage() {
         open={closingOpen}
         onCancel={() => !closingSubmitting && setClosingOpen(false)}
         footer={null}
-        width={1060}
+        width={1080}
         className="deleteSessionsModal"
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <FileExcelOutlined style={{ color: '#52c41a', fontSize: 20 }} />
-            <span style={{ fontSize: 18, fontWeight: 600, color: '#ffffff' }}>
+            <FileExcelOutlined style={{ color: '#52c41a', fontSize: 22 }} />
+            <span style={{ fontSize: 18, fontWeight: 700, color: '#ffffff' }}>
               Chốt dữ liệu ngày & Xuất Excel lưu Local
             </span>
           </div>
         }
       >
         <div style={{ paddingTop: 6 }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 12,
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 14,
+              padding: '12px 14px',
+              borderRadius: 12,
+              background: 'rgba(4, 19, 42, 0.55)',
+              border: '1px solid rgba(0, 229, 255, 0.16)'
+            }}
+          >
             <Space wrap>
-              <span style={{ color: '#c4e0f9', fontWeight: 500 }}>Chọn ngày chốt:</span>
+              <span style={{ color: '#dff6ff', fontWeight: 600 }}>Chọn ngày chốt:</span>
               <DatePicker
+                className="sessionDateRange"
                 value={closingDate}
                 allowClear={false}
                 format="DD/MM/YYYY"
@@ -1003,7 +1016,17 @@ export default function SessionsPage() {
                   loadClosingData(next);
                 }}
               />
-              <Button icon={<ReloadOutlined />} onClick={() => loadClosingData(closingDate)} loading={closingLoading}>
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={() => loadClosingData(closingDate)}
+                loading={closingLoading}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  borderColor: 'rgba(0, 229, 255, 0.28)',
+                  color: '#eaffff',
+                  borderRadius: 8
+                }}
+              >
                 Tải lại
               </Button>
             </Space>
@@ -1012,75 +1035,141 @@ export default function SessionsPage() {
               icon={<FileExcelOutlined />}
               loading={closingSubmitting}
               onClick={handleCloseDailyData}
-              style={{ background: '#13a65f', borderColor: '#13a65f', fontWeight: 600, height: 38 }}
+              style={{
+                background: 'linear-gradient(135deg, #13a65f, #0d8249)',
+                border: 'none',
+                fontWeight: 700,
+                height: 38,
+                padding: '0 18px',
+                borderRadius: 8,
+                boxShadow: '0 4px 14px rgba(19, 166, 95, 0.35)'
+              }}
             >
               Chốt dữ liệu & Xuất Excel
             </Button>
           </div>
 
           {closingReportDir && (
-            <Alert
-              type="info"
-              showIcon
-              icon={<FolderOpenOutlined />}
-              style={{ marginBottom: 14 }}
-              message={
-                <span>
-                  Thư mục lưu trữ Excel local trên máy chủ: <b className="mono">{closingReportDir}</b> (Hệ thống cũng tự động chốt cuối ngày lúc 23:55)
-                </span>
-              }
-            />
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                marginBottom: 14,
+                padding: '10px 14px',
+                borderRadius: 10,
+                background: 'rgba(0, 140, 200, 0.14)',
+                border: '1px solid rgba(0, 229, 255, 0.28)',
+                color: '#d6efff',
+                fontSize: 13,
+                flexWrap: 'wrap'
+              }}
+            >
+              <FolderOpenOutlined style={{ color: '#00e5ff', fontSize: 16, flexShrink: 0 }} />
+              <span>Thư mục lưu Excel local:</span>
+              <code
+                style={{
+                  color: '#74f7ff',
+                  background: 'rgba(0, 0, 0, 0.38)',
+                  padding: '2px 8px',
+                  borderRadius: 6,
+                  fontFamily: 'ui-monospace, Consolas, monospace',
+                  wordBreak: 'break-all'
+                }}
+              >
+                {closingReportDir}
+              </code>
+              <span style={{ color: '#9cc2dc' }}>(Tự động chốt cuối ngày lúc 23:55)</span>
+            </div>
           )}
 
           {lastSavedFile && (
-            <Alert
-              type="success"
-              showIcon
-              style={{ marginBottom: 14 }}
-              message={
-                <Space wrap>
-                  <span>Đã lưu file local: <b className="mono">{lastSavedFile.filePath}</b></span>
-                  <Button size="small" type="primary" icon={<DownloadOutlined />} onClick={() => downloadDailyClosingFile(lastSavedFile.fileName)}>
-                    Tải lại file
-                  </Button>
-                </Space>
-              }
-            />
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                marginBottom: 14,
+                padding: '10px 14px',
+                borderRadius: 10,
+                background: 'rgba(19, 166, 95, 0.16)',
+                border: '1px solid rgba(82, 196, 26, 0.45)',
+                color: '#d9f7be',
+                fontSize: 13,
+                flexWrap: 'wrap'
+              }}
+            >
+              <Space wrap>
+                <CheckCircleOutlined style={{ color: '#52c41a', fontSize: 16 }} />
+                <span>Đã lưu file local:</span>
+                <code
+                  style={{
+                    color: '#95de64',
+                    background: 'rgba(0, 0, 0, 0.35)',
+                    padding: '2px 8px',
+                    borderRadius: 6,
+                    fontFamily: 'ui-monospace, Consolas, monospace',
+                    wordBreak: 'break-all'
+                  }}
+                >
+                  {lastSavedFile.filePath}
+                </code>
+              </Space>
+              <Button
+                size="small"
+                type="primary"
+                icon={<DownloadOutlined />}
+                onClick={() => downloadDailyClosingFile(lastSavedFile.fileName)}
+                style={{ background: '#13a65f', border: 'none', borderRadius: 6 }}
+              >
+                Tải lại file
+              </Button>
+            </div>
           )}
 
           <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
             <Col xs={12} sm={6}>
-              <Card size="small" className="glass">
-                <Statistic title="Tổng đơn đã quay" value={closingPreview?.summary?.totalOrders ?? 0} suffix="đơn" />
+              <Card size="small" className="glass kpiCard">
+                <Statistic
+                  title="Tổng đơn đã quay"
+                  value={closingPreview?.summary?.totalOrders ?? 0}
+                  prefix={<VideoCameraOutlined style={{ color: '#00e5ff' }} />}
+                  suffix="đơn"
+                  styles={{ content: { color: '#ffffff' } }}
+                />
               </Card>
             </Col>
             <Col xs={12} sm={6}>
-              <Card size="small" className="glass">
+              <Card size="small" className="glass kpiCard">
                 <Statistic
                   title="Đơn hàng thường"
                   value={closingPreview?.summary?.packingOrders ?? 0}
+                  prefix={<CheckCircleOutlined style={{ color: '#13a65f' }} />}
                   suffix={`đơn (${closingPreview?.summary?.packingSessions ?? 0} clip)`}
-                  styles={{ content: { color: '#74f7ff', fontSize: 18 } }}
+                  styles={{ content: { color: '#74f7ff', fontSize: 20 } }}
                 />
               </Card>
             </Col>
             <Col xs={12} sm={6}>
-              <Card size="small" className="glass">
+              <Card size="small" className="glass kpiCard">
                 <Statistic
                   title="Đơn hàng hoàn"
                   value={closingPreview?.summary?.returnOrders ?? 0}
+                  prefix={<RollbackOutlined style={{ color: '#fa8c16' }} />}
                   suffix={`đơn (${closingPreview?.summary?.returnSessions ?? 0} clip)`}
-                  styles={{ content: { color: '#ff9c6e', fontSize: 18 } }}
+                  styles={{ content: { color: '#ff9c6e', fontSize: 20 } }}
                 />
               </Card>
             </Col>
             <Col xs={12} sm={6}>
-              <Card size="small" className="glass">
+              <Card size="small" className="glass kpiCard">
                 <Statistic
                   title="Tổng dung lượng"
                   value={closingPreview?.summary?.totalVideoSizeMB ?? 0}
+                  prefix={<DownloadOutlined style={{ color: '#b58cff' }} />}
                   suffix="MB"
-                  styles={{ content: { fontSize: 18 } }}
+                  styles={{ content: { color: '#ffffff', fontSize: 20 } }}
                 />
               </Card>
             </Col>
@@ -1095,8 +1184,9 @@ export default function SessionsPage() {
                 label: `Chi tiết đơn trong ngày (${closingPreview?.rows?.length || 0})`,
                 children: (
                   <div>
-                    <div style={{ marginBottom: 10 }}>
+                    <div style={{ marginBottom: 12 }}>
                       <Segmented
+                        className="typeSegmented"
                         value={closingTypeFilter}
                         onChange={setClosingTypeFilter}
                         options={[
@@ -1108,17 +1198,28 @@ export default function SessionsPage() {
                     </div>
                     <Table
                       size="small"
+                      className="sessionsTable"
                       rowKey="SessionId"
                       loading={closingLoading}
                       dataSource={closingFilteredRows}
                       scroll={{ x: 960, y: 340 }}
                       pagination={{ pageSize: 15, showSizeChanger: false }}
-                      locale={{ emptyText: <Empty description="Không có đơn hàng nào hoàn tất quay video trong ngày này" /> }}
+                      locale={{
+                        emptyText: (
+                          <Empty
+                            description={
+                              <span style={{ color: '#9cc2dc', fontSize: 13 }}>
+                                Không có đơn hàng nào hoàn tất quay video trong ngày {closingDate?.format('DD/MM/YYYY')}
+                              </span>
+                            }
+                          />
+                        )
+                      }}
                       columns={[
                         {
                           title: 'Loại',
                           dataIndex: 'SessionType',
-                          width: 110,
+                          width: 115,
                           render: v => String(v || 'PACKING').toUpperCase() === 'RETURN'
                             ? <Tag color="orange">Hàng hoàn</Tag>
                             : <Tag color="green">Hàng thường</Tag>
@@ -1126,13 +1227,13 @@ export default function SessionsPage() {
                         { title: 'Mã đơn', dataIndex: 'OrderCode', width: 150, render: v => <b className="mono">{v}</b> },
                         {
                           title: 'Mã vận đơn',
-                          width: 180,
+                          width: 190,
                           render: (_, r) => <span className="mono">{r.ReturnTrackingNumber || r.OrderReturnTrackingNumber || r.TrackingNumbers || '-'}</span>
                         },
                         { title: 'Khách hàng', dataIndex: 'CustomerName', width: 150, render: v => v || '-' },
                         { title: 'Nhân viên', width: 140, render: (_, r) => r.OperatorName || r.OperatorUsername || '-' },
                         { title: 'Hoàn tất lúc', dataIndex: 'CompletedAt', width: 150, render: v => formatDateTime(v) },
-                        { title: 'Thời lượng', dataIndex: 'DurationSeconds', width: 90, align: 'center', render: v => `${Number(v || 0)}s` }
+                        { title: 'Thời lượng', dataIndex: 'DurationSeconds', width: 95, align: 'center', render: v => `${Number(v || 0)}s` }
                       ]}
                     />
                   </div>
@@ -1144,17 +1245,28 @@ export default function SessionsPage() {
                 children: (
                   <Table
                     size="small"
+                    className="sessionsTable"
                     rowKey="ReportId"
                     loading={closingLoading}
                     dataSource={closingHistory}
-                    scroll={{ x: 900, y: 360 }}
+                    scroll={{ x: 920, y: 360 }}
                     pagination={{ pageSize: 10, showSizeChanger: false }}
-                    locale={{ emptyText: <Empty description="Chưa có file chốt dữ liệu ngày nào" /> }}
+                    locale={{
+                      emptyText: (
+                        <Empty
+                          description={
+                            <span style={{ color: '#9cc2dc', fontSize: 13 }}>
+                              Chưa có file chốt dữ liệu ngày nào
+                            </span>
+                          }
+                        />
+                      )
+                    }}
                     columns={[
                       { title: 'Ngày dữ liệu', dataIndex: 'ReportDate', width: 120, render: v => formatDateOnly(v) },
-                      { title: 'Tổng đơn', dataIndex: 'TotalOrders', width: 90, align: 'center' },
-                      { title: 'Hàng thường', dataIndex: 'PackingOrders', width: 105, align: 'center' },
-                      { title: 'Hàng hoàn', dataIndex: 'ReturnOrders', width: 100, align: 'center' },
+                      { title: 'Tổng đơn', dataIndex: 'TotalOrders', width: 90, align: 'center', render: v => <b>{v}</b> },
+                      { title: 'Hàng thường', dataIndex: 'PackingOrders', width: 105, align: 'center', render: v => <span style={{ color: '#74f7ff' }}>{v}</span> },
+                      { title: 'Hàng hoàn', dataIndex: 'ReturnOrders', width: 100, align: 'center', render: v => <span style={{ color: '#ff9c6e' }}>{v}</span> },
                       {
                         title: 'Hình thức',
                         dataIndex: 'IsAuto',
@@ -1170,7 +1282,13 @@ export default function SessionsPage() {
                           <Space>
                             <span className="mono">{v}</span>
                             {r.fileExists ? (
-                              <Button size="small" type="link" icon={<DownloadOutlined />} onClick={() => downloadDailyClosingFile(v)}>
+                              <Button
+                                size="small"
+                                type="primary"
+                                icon={<DownloadOutlined />}
+                                onClick={() => downloadDailyClosingFile(v)}
+                                style={{ borderRadius: 6 }}
+                              >
                                 Tải về
                               </Button>
                             ) : (
